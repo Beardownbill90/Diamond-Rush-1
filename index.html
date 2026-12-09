@@ -604,10 +604,10 @@ function nextPlay(delay=540){if(ledShow?.homeRun)delay=Math.max(delay,Math.max(0
 function act(kind='contact'){if(!g||phase!=='timing'||!delivery)return;let elapsed=(inputTime()-delivery.t)/delivery.duration,bat=delivery.batting,err=Math.abs(elapsed-(bat?.91:.65));g.pitches++;g.pitchCounts[g.half?0:1]++;if(bat){if(kind!=='take')g.swings++;let zone=Math.abs(delivery.x)<=1&&Math.abs(delivery.y)<=1;if(kind==='take'){countPitch(zone?'looking':'ball');nextPlay(520);return}
 let power=kind==='power',radius=cursorRadius(kind),dx=(aim.x-delivery.x),dy=(aim.y-delivery.y)*1.1,offset=Math.hypot(dx,dy),accuracy=clamp(1-offset/radius,0,1),window=(kind==='bunt'?.43:power?.27:.42)*difficultyProfile().timing,tempo=clamp(1-err/window,0,1),quality=tempo*(.42+.58*accuracy);if(offset>radius)quality=0;if(!zone)quality*=.76;g.swingAt=performance.now();g.swingTiming=offset>radius?'OFF TARGET':err<.09&&accuracy>.50?'PERFECT':err<.16?'GOOD TIMING':elapsed<.91?'EARLY':'LATE';if(quality<=0){countPitch('miss');toast+=' • '+g.swingTiming;nextPlay(620);return}
 if(quality<.15||Math.abs(elapsed-.91)>.30&&Math.abs(dx)>.38){countPitch('foul');toast+=' • '+g.swingTiming;nextPlay(620);return}
-let rating=currentHitter().power;let exit=clamp(48+quality*(power?59:49)+(rating-75)*.22,45,114),launch=clamp((power?24:8)+dy*24+(quality-.5)*14+((elapsed-.91)*8),-8,47);
+let rating=currentHitter().power,px=dx/radius,py=dy/radius,timing=elapsed-.91,sweet=clamp(1-Math.hypot(px,py),0,1);let exit=clamp(38+65*tempo*(.35+.65*sweet)+(power?5:0)+(rating-75)*.22,32,114),launch=clamp((power?22:14)-py*48+timing*12,-18,65);
 let distance=clamp((exit/100)**2*(launch<7?155:330+Math.sin(launch*Math.PI/45)*48),32,445);
-if(power&&quality>.78)distance=Math.max(distance,360+(rating-70)*1.4+quality*35);
-let angle=clamp((elapsed-.91)*3.6+delivery.x*.42+dx*.32,-.87,.87);
+if(power&&quality>.78&&launch>15&&launch<38)distance=Math.max(distance,360+(rating-70)*1.4+quality*35);
+let angle=clamp(timing*4.5+delivery.x*.22+px*.38,-.87,.87);
 if(kind==='bunt'){distance=28+quality*49;launch=-3;exit=28+quality*18;angle=clamp(aim.x*.65,-.70,.70);g.swingTiming='BUNT'}else if(mode==='derby'&&quality>.64){distance=365+quality*65;launch=29}
 hitBall(distance,angle,quality,power,false,{launch,exit})}
 else{let difficulty=Number(save.settings.difficulty)||0,perfect=err<(.13-difficulty*.009),good=err<(.27-difficulty*.013),rating=mode==='cup'?82:mode==='ultimate'?dcAttributes(starterFor(club)).control:effectiveRating(starterFor(club)),fatigue=clamp((g.pitchCounts[0]-22)/60,0,.42),shape=delivery.p==='Curveball'?1.28:delivery.p==='Slider'?1.15:delivery.p==='Changeup'?1.08:1;
@@ -651,26 +651,26 @@ let elapsed=t-p.t,r=elapsed/p.duration,d=clamp(Number(save.settings.difficulty)|
 p.ballPos=ballPosition(p,t);
 if(p.hr){if(r>=1)resolveFlight();return}
 let speed=p.fielding&&manualField?22:[17,19,21,23,25][d];if(p.openLane===undefined){let nearestLanding=Math.min(...defense.slice(2).map(f=>Math.hypot(f.x-p.landing.x,f.y-p.landing.y)));p.gapLiner=!p.ground&&p.launch<30&&nearestLanding>Math.max(12,([10,11,12,13,14][d])*Math.max(0,p.duration-p.cpuReaction)/1000+3);p.openLane=false;p.originalGround=p.ground;}
-if(!(p.fielding&&manualField)&&p.ground&&!p.chaseLocked){
+if(!(p.fielding&&manualField)&&!p.chaseLocked){
 let best=null;
 for(let i=2;i<defense.length;i++){
 let f=defense[i];for(let k=1;k<=12;k++){
 let at=p.duration*k/12;if(at<elapsed+80)continue;
 let q=ballPosition(p,p.t+at),dist=Math.hypot(q.x-f.x,q.y-f.y);
 let arrival=p.cpuReaction+dist/speed*1000;
-if(arrival<=at+80&&q.z<=3.5&&(!best||at<best.at))best={i,at};
+if(arrival<=at+80&&(p.ground?q.z<=3.5:q.z>=2&&q.z<=9&&k>=9)&&(!best||at<best.at))best={i,at};
 }}
 if(best){p.nearest=best.i;p.fx=defense[best.i].x;p.fy=defense[best.i].y;p.interceptAt=best.at}
 p.chaseLocked=true;
 }
-let target=p.ground?(p.interceptAt&&elapsed<p.interceptAt?ballPosition(p,p.t+p.interceptAt):p.ballPos):p.landing;
+let target=p.interceptAt&&elapsed<p.interceptAt?ballPosition(p,p.t+p.interceptAt):p.ground?p.ballPos:p.landing;
 let dx=target.x-p.fx,dy=target.y-p.fy,dist=Math.hypot(dx,dy);
 if(p.fielding&&manualField){p.fx+=stickVector.x*speed*dt;p.fy-=stickVector.y*speed*dt}
 else if(dist>.01&&(p.fielding||elapsed>p.cpuReaction)){let move=Math.min(speed*dt,dist);p.fx+=dx/dist*move;p.fy+=dy/dist*move}
 let gap=Math.hypot(p.ballPos.x-p.fx,p.ballPos.y-p.fy);
 if(p.ground&&!p.openLane&&elapsed>p.cpuReaction&&gap<4.0&&p.ballPos.z<3.2){
 p.collected=true;p.landing={x:p.ballPos.x,y:p.ballPos.y};p.reach=gap;resolveFlight();return}
-if(!p.ground&&!p.openLane&&r>=.82&&r<1&&gap<4.0&&p.ballPos.z>=2&&p.ballPos.z<=9&&!p.cpuDrop&&p.launch>=10){p.caught=true;resolveFlight();return}
+if(!p.ground&&!p.openLane&&r>=.65&&r<1&&gap<4.0&&p.ballPos.z>=2&&p.ballPos.z<=9&&(!p.cpuDrop||gap<1.5)){p.caught=true;resolveFlight();return}
 if(r>=1){p.caught=false;p.reach=gap;p.landed=!p.originalGround;resolveFlight()}
 }
 function resolveFlight(){if(!playBall||phase!=='flight')return;let p=playBall;if(p.hr){advance(4);endAtBat();toast='HOME RUN! • '+g.distance+' FT';sound(760);nextPlay(1200)}else if(mode==='derby'){toast='SHORT OF THE FENCE';endAtBat();nextPlay(650)}else if(p.caught){g.outs++;endAtBat();toast='CAUGHT! FLY OUT';nextPlay(750)}else if(p.fielding&&(!p.collected||p.openLane)){advance(p.b);endAtBat();toast='BASE HIT!';nextPlay(700)}else if(p.fielding){phase='fielding';p.throwDeadline=performance.now()+Math.max(700,p.runnerDuration-(performance.now()-p.t)+350);toast='FIELD IT! MAKE THE THROW';update();if(p.queued!==null)throwTo(p.queued)}else{let fieldDelay=p.reach/17*1000+420,throwTime=Math.hypot(p.landing.x-63,p.landing.y-63)/82*1000;let out=p.ground&&p.collected&&!p.landed&&(performance.now()-p.t)+fieldDelay+throwTime+650<p.runnerDuration;if(p.ground&&p.collected&&!p.landed){let base=baseWorld[1],time=Math.max(450,throwTime)+450,accurate=Math.random()<[.82,.87,.91,.95,.97][clamp(Number(save.settings.difficulty)||0,0,4)];p.throw={t:performance.now(),duration:time,base,i:0,out:out&&accurate&&performance.now()+time<p.t+p.runnerDuration,cpu:true,accurate};phase='throwing';toast='THROW TO FIRST';update();return}advance(p.b);endAtBat();if(p.b===1&&p.distance>165&&!g.bases[1]){phase='running';p.runDeadline=performance.now()+1700;toast='SINGLE! GO FOR SECOND?';update();if(p.run!==null)runChoice(p.run)}else{toast=['','BASE HIT!','DOUBLE!','TRIPLE!'][p.b];nextPlay(700)}}}
