@@ -524,6 +524,7 @@ const ballparkData=[
 ['Desert Diamond Dome','roof',330,407,335,12,8,'#bc997a','#6d3745','desert'],
 ['Rocky Summit Park','terrace',347,415,350,10,7,'#9299a0','#493c67','mountain']
 ];
+const stadiumLayouts=[[3,5,2,0,0],[14,18,10,12,8],[18,22,18,14,14],[10,5,17,4,12],[0,3,12,0,4],[5,0,2,6,0],[18,18,18,12,12],[6,12,6,3,8],[12,0,5,9,0],[20,4,10,16,5],[5,0,5,0,0],[8,14,3,6,10],[15,20,9,10,14],[22,16,22,16,12],[10,18,14,8,14],[2,0,7,0,0],[3,1,3,0,0],[14,6,3,12,0],[12,8,18,6,12],[17,8,14,12,5],[5,2,10,0,7],[20,20,12,14,14],[3,9,16,0,9],[9,0,2,8,0],[12,3,12,10,10],[22,8,3,16,0],[0,8,14,0,12],[12,3,0,9,0],[16,12,20,10,15],[6,0,14,0,8]];
 const stadiumArchetypes=[["Historic ivy terraces",9,0,0,0],["Steel cantilever",13,9,1,0],["Monumental colonnade",15,12,2,0],["Brick urban rotunda",12,8,3,0],["Asymmetric wall park",8,3,4,0],["Warehouse district",10,5,5,0],["Translucent radial dome",14,10,6,1],["Low tension dome",10,6,7,2],["Lakefront stepped decks",11,5,8,0],["Art deco towers",13,7,9,0],["Fountain amphitheater",9,4,10,0],["Limestone arcade",12,6,11,0],["Orbital barrel roof",14,8,12,3],["Texas truss hall",15,11,13,4],["Harbor folding roof",12,9,14,5],["Rock garden pavilion",10,4,15,0],["Coastal open bowl",8,0,16,0],["Southern brick porches",11,7,17,0],["Ocean wave dome",12,8,18,6],["Liberty clock arcade",13,8,19,0],["Federal portico",10,5,20,0],["Fan vault roof",14,9,21,7],["River stepped pavilion",10,6,22,0],["Suspension bridge terraces",9,4,23,0],["Gateway arch colonnade",12,9,24,0],["Hillside cantilever",15,8,25,0],["Gaslamp corner warehouse",11,6,26,0],["Bay waterfront promenade",9,5,27,0],["Desert angular dome",13,8,28,8],["Mountain lodge terraces",10,7,29,0]];
 const neutralParks=[['International Field','open',330,405,330,10,7,'#a4a4a4','#244f40','city'],['Lakefront Field','bridge',335,405,330,10,6,'#8d9c9e','#295666','lake'],['Sunset Stadium','terrace',330,400,330,10,6,'#b19c88','#6b443c','palms'],['Mountain Park','terrace',345,415,345,10,7,'#a5a4a0','#4e5670','mountain']];
 function parkProfile(){let setting=save.settings.stadium,home=homeTeam(),neutral=setting==='Lakefront Field'?neutralParks[1]:setting==='Sunset Stadium'?neutralParks[2]:setting==='Mountain Park'?neutralParks[3]:mode==='cup'?neutralParks[0]:null,a=neutral||ballparkData[home],p={name:a[0],style:a[1],left:a[2],center:a[3],right:a[4],wall:a[5],rows:a[6],structure:a[7],seat:a[8],sky:a[9],sunset:setting==='Sunset Stadium'||eventProfile().time==='sunset',night:eventProfile().time==='night'};return creatorTest?{...p,...creatorTest.draft,night:true,sunset:false}:!neutral&&save.customParks[home]?{...p,...save.customParks[home]}:p}
@@ -811,17 +812,17 @@ quad([a[0]*.997,a[1]*.997],[b[0]*.997,b[1]*.997],.2,.45,'#233c2d');
 if(park.style==='ivy'){for(let k=0;k<8;k++){let u=k/8,x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u;for(let j=0;j<4;j++){let z=1+j*2.1;face([[x-.6,y-.15,z],[x+1.2,y-.15,z+.35],[x+1.5,y-.15,z+2.1],[x-.8,y-.15,z+1.7]],['#376333','#4f773c','#64884d','#284d2a'][(i+k+j)%4])}}}
 else if(i%4===1){adPanels.push({x:mid[0]*.991,y:mid[1]*.991,z:height*.54,text:['DIAMOND','BGS SPORTS','CLUBHOUSE','BALLPARK','PLAY BALL'][Math.floor(i/4)%5],color:'#e5e2cb'})}
 if([1,19,38].includes(i))distanceSigns.push({x:mid[0]*.987,y:mid[1]*.987,z:height*.74,text:Math.round(i===19?park.center:i===1?park.left:park.right)});
-let lowRows=park.style==='ivy'?7:park.style==='open'?6:park.rows+2,low=seatingSection(a,b,height+1.6,lowRows,1.023,.017,7,i);
+let layout=stadiumLayouts[architecture]||stadiumLayouts[0],sector=Math.min(2,Math.floor(i/(fence.length-1)*3)),lowRows=layout[sector],low=seatingSection(a,b,height+1.6,lowRows,1.023,.017,7,i);
 band(a,b,low.scale,low.scale+.035,low.z,low.z,'#b6b8ac');quad([a[0]*low.scale,a[1]*low.scale],[b[0]*low.scale,b[1]*low.scale],low.z-1.8,low.z+.3,park.structure);
 quad([a[0]*low.scale,a[1]*low.scale],[b[0]*low.scale,b[1]*low.scale],0,low.z,shade(park.structure,.88));let midScale=low.scale+.04,top=low.z+5;
-if(!['ivy','open'].includes(park.style)){
+if(lowRows>=8&&layout[3+(sector===2?1:0)]>0){
 quad([a[0]*midScale,a[1]*midScale],[b[0]*midScale,b[1]*midScale],low.z,top,'#24343a');
 band(a,b,midScale,midScale+.035,top,top,park.structure);
 if(i%2===0){let u=.5,x=(a[0]+(b[0]-a[0])*u)*midScale,y=(a[1]+(b[1]-a[1])*u)*midScale;box(x,y,low.z+.6,3.8,2,2.8,'#506b75')}
-let upper=seatingSection(a,b,top+1,park.rows>8?8:6,midScale+.035,.014,5,i+3);top=upper.z;midScale=upper.scale;
+let upper=seatingSection(a,b,top+1,layout[3+(sector===2?1:0)],midScale+.035,.014,5,i+3);top=upper.z;midScale=upper.scale;
 quad([a[0]*midScale,a[1]*midScale],[b[0]*midScale,b[1]*midScale],0,top,shade(park.structure,.86));quad([a[0]*midScale,a[1]*midScale],[b[0]*midScale,b[1]*midScale],top-2,top,park.structure);
 }
-if(['roof','railroof','arches','stone'].includes(park.style)){let roofH=top+10;let edge=midScale+.025;band(a,b,edge-.11,edge+.045,roofH-2,roofH,shade(park.structure,1.15));quad([a[0]*edge,a[1]*edge],[b[0]*edge,b[1]*edge],roofH-2,roofH+1,park.structure);if(i%3===0){let xx=mid[0]*edge,yy=mid[1]*edge;box(xx,yy,top,2.7,3,10,shade(park.structure,.82))}}
+if(lowRows>=8&&['roof','railroof','arches','stone'].includes(park.style)){let roofH=top+10;let edge=midScale+.025;band(a,b,edge-.11,edge+.045,roofH-2,roofH,shade(park.structure,1.15));quad([a[0]*edge,a[1]*edge],[b[0]*edge,b[1]*edge],roofH-2,roofH+1,park.structure);if(i%3===0){let xx=mid[0]*edge,yy=mid[1]*edge;box(xx,yy,top,2.7,3,10,shade(park.structure,.82))}}
 else if(i%8===0){let z=top+14,xx=mid[0]*(midScale+.035),yy=mid[1]*(midScale+.035);box(xx,yy,top,2.2,2.5,14,'#84959b');box(xx,yy,z,17,3,4,'#2b3d49');for(let j=0;j<6;j++)box(xx-7+j*2.7,yy-2,z+.5,2.15,1,2.7,'#f8f1cd')}
 }
 // Continuous grandstand bowl: connected to both foul poles, with filled concrete structure and seamless upper decks.
@@ -830,7 +831,7 @@ function standBand(a,b,d1,d2,z1,z2,color){let aa=bowlOffset(a,d1),bb=bowlOffset(
 function standWall(a,b,d,z1,z2,color){quad(bowlOffset(a,d),bowlOffset(b,d),z1,z2,color)}
 function crowdRow(a,b,d,z,i,row,count){let aa=bowlOffset(a,d),bb=bowlOffset(b,d);for(let k=1;k<=count;k++){let t=k/(count+1),x=aa[0]+(bb[0]-aa[0])*t,y=aa[1]+(bb[1]-aa[1])*t,w=.61,col=crowd[(i*3+row*5+k)%crowd.length];face([[x-w,y,z],[x+w,y,z],[x+w,y,z+1.12],[x-w,y,z+1.12]],col);face([[x-.39,y,z+1.12],[x+.39,y,z+1.12],[x+.39,y,z+1.62],[x-.39,y,z+1.62]],['#bc8965','#e1bfa1','#785743','#b5a28a'][(i+row+k)%4])}}
 for(let i=0;i<bowl.length-1;i++){
- let a=bowl[i],b=bowl[i+1],h=8.0,aisle=i%6===0,lowerDepth=lowerRows*2.75,lowerTop=h+lowerRows*2.05;
+ let a=bowl[i],b=bowl[i+1],h=8.0,aisle=i%6===0,layout=stadiumLayouts[architecture]||stadiumLayouts[0],side=i/(bowl.length-1),lowerRows=Math.max(5,archetype[1]+Math.round((side<.35?layout[0]:side>.65?layout[2]:layout[1])*.45)-4),upperRows=side<.35?layout[3]:side>.65?layout[4]:archetype[2],lowerDepth=lowerRows*2.75,lowerTop=h+lowerRows*2.05;
  standWall(a,b,0,0,h,shade(park.seat,.74));standWall(a,b,0,h-.5,h+.25,'#d4c28a');
  for(let row=0;row<lowerRows;row++){let z=h+row*2.05,d=row*2.75;standBand(a,b,d,d+2.75,z,z+.7,aisle?'#a5a9a2':row%2?park.seat:shade(park.seat,.87));standWall(a,b,d+2.75,z+.7,z+2.05,aisle?'#a3a59b':shade(park.seat,.68));if(!aisle)crowdRow(a,b,d+1.2,z+.65,i,row,5)}
  // Solid lower shell connects the seats to grade, concourse and suites.
@@ -841,7 +842,7 @@ for(let i=0;i<bowl.length-1;i++){
  for(let row=0;row<upperRows;row++){let z=upperZ+row*2.25,d=upperStart+row*2.65;standBand(a,b,d,d+2.65,z,z+.8,aisle?'#aeb0a8':row%2?park.seat:shade(park.seat,.83));standWall(a,b,d+2.65,z+.8,z+2.25,aisle?'#a6a89e':shade(park.seat,.63));if(!aisle)crowdRow(a,b,d+1.1,z+.65,i,row,4)}
  top=upperZ+upperRows*2.25;depth=upperStart+upperRows*2.65;standWall(a,b,depth,0,top,shade(park.structure,.82));standBand(a,b,depth,depth+8,top,top,'#a0a59c');
  // Continuous canopy, not individual detached planks. Supported by concrete columns.
- let roof=top+9,inner=upperStart-7,outer=depth+10;standBand(a,b,inner,outer,roof-2.3,roof,shade(park.structure,1.12));standWall(a,b,inner,roof-2.6,roof-1.2,'#adb8b7');standWall(a,b,outer,roof-1.1,roof+1,park.structure);
+ let roof=top+7+architecture%5*3,inner=upperStart-(architecture%4)*5,outer=depth+6+architecture%3*5;standBand(a,b,inner,outer,roof-2.3,roof,shade(park.structure,1.12));standWall(a,b,inner,roof-2.6,roof-1.2,'#adb8b7');standWall(a,b,outer,roof-1.1,roof+1,park.structure);
  if(i%3===0){let mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],p=bowlOffset(mid,depth+3);box(p[0],p[1],0,2.7,2.7,roof,shade(park.structure,.88))}
  }else{standWall(a,b,depth,0,top+1,park.structure)}
  // Exterior shell with window bays, stairwell piers and a parapet.
