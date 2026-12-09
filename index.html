@@ -848,7 +848,10 @@ for(let i=0;i<bowl.length-1;i++){
  let roof=top+7+architecture%5*3,inner=upperStart-(architecture%4)*5,outer=depth+6+architecture%3*5;standBand(a,b,inner,outer,roof-2.3,roof,shade(park.structure,1.12));standWall(a,b,inner,roof-2.6,roof-1.2,'#adb8b7');standWall(a,b,outer,roof-1.1,roof+1,park.structure);
  if(i%3===0){let mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],p=bowlOffset(mid,depth+3);box(p[0],p[1],0,2.7,2.7,roof,shade(park.structure,.88))}
  }else{standWall(a,b,depth,0,top+1,park.structure)}
- // Exterior shell with window bays, stairwell piers and a parapet.
+ // Suite-level glass, balcony rails and aisle handrails.
+if(upperRows&&i%2===0){let aa=bowlOffset(a,lowerDepth+4.7),bb=bowlOffset(b,lowerDepth+4.7);quad(aa,bb,lowerTop+1.4,lowerTop+4.2,'#54727e');quad(aa,bb,lowerTop+2.65,lowerTop+2.85,'#b9c6c6');let m=[(aa[0]+bb[0])/2,(aa[1]+bb[1])/2];box(m[0],m[1],lowerTop+1.4,.35,.35,2.8,'#b8c4c4')}
+if(aisle){for(let row=1;row<lowerRows;row+=3){let q=bowlOffset(a,row*2.75);box(q[0],q[1],h+row*2.05,.35,.35,2.7,'#bfc7c5')}}
+// Exterior shell with window bays, stairwell piers and a parapet.
  let shellDepth=depth+8,mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];standWall(a,b,shellDepth,0,top+1.5,park.structure);
  standWall(a,b,shellDepth+.04,top-1.1,top+1.6,shade(park.structure,1.18));
  if(i%2===0){let aa=bowlOffset(a,shellDepth+.16),bb=bowlOffset(b,shellDepth+.16);quad([aa[0]+(bb[0]-aa[0])*.19,aa[1]+(bb[1]-aa[1])*.19],[aa[0]+(bb[0]-aa[0])*.81,aa[1]+(bb[1]-aa[1])*.81],3,10,'#23373d');if(top>35)quad([aa[0]+(bb[0]-aa[0])*.22,aa[1]+(bb[1]-aa[1])*.22],[aa[0]+(bb[0]-aa[0])*.78,aa[1]+(bb[1]-aa[1])*.78],top-13,top-6,'#485e62')}
@@ -869,6 +872,8 @@ if(!wild){for(let j=0;j<12;j++){let x=-470+j*84,y=Y+100+(j%3)*38,h=35+(j*29+id*4
 for(let j=0;j<24;j++){let x=-410+j*35,y=Y-25+(j*17+id*11)%65,h=10+(j*7+id)%16;if(park.sky==='desert'){box(x,y,0,2,2,h,'#55764b');box(x+2,y,h*.5,5,1.6,2,'#55764b')}else{box(x,y,0,1.8,1.8,h*.6,'#75634b');ellipsoid(x,y,h*.75,6,6,h*.55,['#385f42','#53774b','#6a8752'][(j+id)%3],7,4)}}
 if(wild){for(let j=0;j<9;j++){let x=-480+j*120,h=park.sky==='plains'?22+(j*11)%28:90+(j*41+id*13)%100;face([[x-120,Y+170,0],[x+120,Y+170,0],[x+20,Y+170,h]],park.sky==='desert'?'#b98d65':'#829c9c')}}
 }
+// Professional dugout benches, protective screens, bullpen equipment and camera wells.
+for(let sign of [-1,1]){let x=sign*133;box(x,30,1,32,3,1.1,'#c2b29a');for(let k=0;k<5;k++){box(x-12+k*6,26,0,.4,.4,3.4,'#aebbb9');box(x-12+k*6,26,3.3,5.8,.25,.25,'#aebbb9')}let bx=sign*180,by=105;box(bx,by,.2,17,31,.25,'#b78b63');ellipsoid(bx,by+7,.6,4,4,.7,'#bc936e',8,4);box(bx,by-8,.6,3,1.3,.2,'#eee9d8');box(bx+sign*12,by,0,3,14,2.3,park.seat);box(sign*95,-31,0,8,7,5,'#283d46');box(sign*95,-31,5,4,3,2,'#151f27')}
 // Club-specific fascia, concourse glazing, railings and light towers anchor the bowl to real architecture.
 for(let j=0;j<fence.length-1;j++){let a=fence[j],b=fence[j+1],height=(wallHeight(a[2],park)+wallHeight(b[2],park))/2,rows=park.style==='ivy'?7:park.style==='open'?6:park.rows+2,mul=1.023+rows*.017,z=height+1.6+rows*2.6;
 let x1=a[0]*mul,y1=a[1]*mul,x2=b[0]*mul,y2=b[1]*mul;quad([x1,y1],[x2,y2],z-2.6,z-.7,shade(park.structure,1.08));quad([x1*.999,y1*.999],[x2*.999,y2*.999],z-.65,z-.35,'#c8c7b6');
@@ -879,6 +884,10 @@ if(j%8===0){let q=[(a[0]+b[0])*.56,(a[1]+b[1])*.56];box(q[0],q[1],z+1,.35,.35,10
 for(let j=0;j<bowl.length-1;j+=6){let p=bowlOffset(bowl[j],upperRows?lowerRows*2.75+48:lowerRows*2.75+15),x=p[0],y=p[1];box(x,y,0,12,9,7,shade(park.structure,.92));box(x,y-4.55,1,8,.3,4.8,'#233640');box(x,y,7,13,10,.65,'#b3b8aa')}
 let boardX=park.style==='monster'?-80:park.style==='warehouse'?48:park.style==='bridge'?-40:((architecture*37)%101)-50,boardY=park.center*.72+25,boardZ=park.style==='ivy'?25:30+architecture%6*3,boardW=park.style==='ivy'?64:72+architecture%7*8;
 box(boardX,boardY,boardZ-16,boardW+5,5,30,park.structure);box(boardX,boardY-3.2,boardZ-13,boardW,1,25,'#111c25');box(boardX-boardW*.33,boardY-3.8,boardZ-10,boardW*.21,.25,19,'#203845');box(boardX+boardW*.33,boardY-3.8,boardZ-10,boardW*.21,.25,19,'#203845');box(boardX,boardY-3.8,boardZ-11,boardW*.4,.25,.8,'#a9b9af');box(boardX,boardY-3.7,boardZ+11,boardW,1,2,'#c7b47c');box(boardX-boardW*.46,boardY,0,2,3,boardZ+14,'#718087');box(boardX+boardW*.46,boardY,0,2,3,boardZ+14,'#718087');
+// Major-league video board housing, ribbon displays and structural framing.
+for(let j=0;j<12;j++){let xx=boardX-boardW*.46+j*boardW*.083;box(xx,boardY-4.1,boardZ+13,boardW*.075,.6,2.2,j%3===0?park.seat:'#d6d9cc');box(xx,boardY+2,boardZ-14,1.1,2,29,'#53636a')}
+box(boardX,boardY-4.2,boardZ-15,boardW,1,1.4,'#b7c3c5');
+for(let side of [-1,1]){let xx=boardX+side*(boardW*.5+4);box(xx,boardY,0,4,7,boardZ+15,park.structure);box(xx,boardY-3.6,boardZ-8,2.5,.4,20,'#a9b8b9')}
 // Unique club architecture: asymmetric decks, pavilion silhouettes and enclosed roofs.
 for(let j=0;j<24;j++){let a=-Math.PI/4+j*Math.PI/48,b=a+Math.PI/48,R=park.center*.72+35,aa=[Math.sin(a)*R,Math.cos(a)*R],bb=[Math.sin(b)*R,Math.cos(b)*R],h=30+architecture%5*5+Math.round(10*Math.sin(j*.24+architecture));
 if((j+architecture)%7<4&&!indoor){quad(aa,bb,h-8,h,park.structure);band(aa,bb,.94,1.10,h,h+2,shade(park.structure,1.18));if(j%2===0)box(aa[0],aa[1],h-12,2,2,12,park.structure)}
