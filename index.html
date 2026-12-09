@@ -652,27 +652,16 @@ let p=playBall;if(!p||phase!=='flight')return;
 let elapsed=t-p.t,r=elapsed/p.duration,d=clamp(Number(save.settings.difficulty)||0,0,4),dt=Math.min(step,50)/1000;
 p.ballPos=ballPosition(p,t);
 if(p.hr){if(r>=1)resolveFlight();return}
-let speed=p.fielding&&manualField?22:[19,21,23,25,27][d];if(p.openLane===undefined){let nearestLanding=Math.min(...defense.slice(2).map(f=>Math.hypot(f.x-p.landing.x,f.y-p.landing.y)));p.gapLiner=!p.ground&&p.launch<30&&nearestLanding>Math.max(12,([10,11,12,13,14][d])*Math.max(0,p.duration-p.cpuReaction)/1000+3);p.openLane=false;p.originalGround=p.ground;}
-if(!(p.fielding&&manualField)&&!p.chaseLocked){
-let best=null;
-for(let i=2;i<defense.length;i++){
-let f=defense[i];for(let k=1;k<=32;k++){
-let at=p.duration*k/32;if(at<elapsed+80)continue;
-let q=ballPosition(p,p.t+at),dist=Math.hypot(q.x-f.x,q.y-f.y);
-let arrival=p.cpuReaction+dist/speed*1000;
-if(arrival<=at+80&&(p.ground?q.z<=3.5:q.z>=1.4&&q.z<=9&&at>180)&&(!best||at<best.at))best={i,at};
-}}
-if(best){p.nearest=best.i;p.fx=defense[best.i].x;p.fy=defense[best.i].y;p.interceptAt=best.at}
-p.chaseLocked=true;
-}
-let target=p.interceptAt&&elapsed<p.interceptAt?ballPosition(p,p.t+p.interceptAt):p.ground?p.ballPos:p.landing;
-let dx=target.x-p.fx,dy=target.y-p.fy,dist=Math.hypot(dx,dy);
-if(p.fielding&&manualField){p.fx+=stickVector.x*speed*dt;p.fy-=stickVector.y*speed*dt}
-else if(dist>.01&&elapsed>p.cpuReaction){let move=Math.min(speed*dt,dist);p.fx+=dx/dist*move;p.fy+=dy/dist*move}
-let gap=Math.hypot(p.ballPos.x-p.fx,p.ballPos.y-p.fy);
-if(p.ground&&!p.openLane&&elapsed>p.cpuReaction&&gap<4.0&&p.ballPos.z<3.2){
-p.collected=true;p.landing={x:p.ballPos.x,y:p.ballPos.y};p.reach=gap;resolveFlight();return}
-if(!p.ground&&!p.openLane&&elapsed>180&&r<1&&gap<4.0&&p.ballPos.z>=1.4&&p.ballPos.z<=9&&(!p.cpuDrop||gap<1.5)){p.caught=true;resolveFlight();return}
+let manual=p.fielding&&manualField,speed=manual?25:[19,21,23,25,27][d];
+if(!p.fielders){p.fielders=defense.map(f=>({...f}));p.originalGround=p.ground;p.openLane=false;let best=null;
+for(let i=0;i<defense.length;i++){if(i===1)continue;let f=defense[i];for(let k=1;k<=48;k++){let at=p.duration*k/48,q=ballPosition(p,p.t+at),dist=Math.hypot(q.x-f.x,q.y-f.y),reaction=dist<5?100:p.cpuReaction,reach=p.ground?3:3.5;if(q.z>(p.ground?3.4:8)||(!p.ground&&q.z<1.2))continue;let cost=Math.max(0,dist-reach)/speed*1000+reaction;if(cost<=at&&(!best||at<best.at))best={i,at,q};}}
+if(best&&!manual){p.nearest=best.i;p.interceptAt=best.at;p.intercept=best.q;}else if(!manual){p.nearest=defense.map((f,i)=>({i,d:Math.hypot(f.x-p.landing.x,f.y-p.landing.y)})).filter(f=>f.i!==1).sort((a,b)=>a.d-b.d)[0].i;}p.fx=defense[p.nearest].x;p.fy=defense[p.nearest].y;}
+let target=p.intercept&&elapsed<p.interceptAt?p.intercept:p.ground?p.ballPos:p.landing;
+let dx=target.x-p.fx,dy=target.y-p.fy,dist=Math.hypot(dx,dy),gap=Math.hypot(p.ballPos.x-p.fx,p.ballPos.y-p.fy),reaction=gap<5?100:p.cpuReaction;
+if(manual){p.fx+=stickVector.x*speed*dt;p.fy-=stickVector.y*speed*dt}else if(dist>.01&&elapsed>=reaction){let move=Math.min(speed*dt,dist);p.fx+=dx/dist*move;p.fy+=dy/dist*move}
+gap=Math.hypot(p.ballPos.x-p.fx,p.ballPos.y-p.fy);
+if(elapsed>=100&&p.ground&&gap<3.2&&p.ballPos.z<3.4){p.collected=true;p.landing={x:p.ballPos.x,y:p.ballPos.y};p.reach=gap;resolveFlight();return}
+if(elapsed>=100&&!p.ground&&r<1&&gap<3.5&&p.ballPos.z>=1.2&&p.ballPos.z<=8&&(!p.cpuDrop||gap<2)){p.caught=true;resolveFlight();return}
 if(r>=1){p.caught=false;p.reach=gap;p.landed=!p.originalGround;resolveFlight()}
 }
 function resolveFlight(){if(!playBall||phase!=='flight')return;let p=playBall;if(p.hr){advance(4);endAtBat();toast='HOME RUN! • '+g.distance+' FT';sound(760);nextPlay(1200)}else if(mode==='derby'){toast='SHORT OF THE FENCE';endAtBat();nextPlay(650)}else if(p.caught){g.outs++;endAtBat();toast='CAUGHT! FLY OUT';nextPlay(750)}else if(p.fielding&&(!p.collected||p.openLane)){advance(p.b);endAtBat();toast='BASE HIT!';nextPlay(700)}else if(p.fielding){phase='fielding';p.throwDeadline=performance.now()+Math.max(700,p.runnerDuration-(performance.now()-p.t)+350);toast='FIELD IT! MAKE THE THROW';update();if(p.queued!==null)throwTo(p.queued)}else{let fieldDelay=p.reach/17*1000+420,throwTime=Math.hypot(p.landing.x-63,p.landing.y-63)/82*1000;let out=p.ground&&p.collected&&!p.landed&&(performance.now()-p.t)+fieldDelay+throwTime+650<p.runnerDuration;if(p.ground&&p.collected&&!p.landed){let base=baseWorld[1],time=Math.max(450,throwTime)+450,accurate=Math.random()<[.82,.87,.91,.95,.97][clamp(Number(save.settings.difficulty)||0,0,4)];p.throw={t:performance.now(),duration:time,base,i:0,out:out&&accurate&&performance.now()+time<p.t+p.runnerDuration,cpu:true,accurate};phase='throwing';toast='THROW TO FIRST';update();return}advance(p.b);endAtBat();if(p.b===1&&p.distance>165&&!g.bases[1]){phase='running';p.runDeadline=performance.now()+1700;toast='SINGLE! GO FOR SECOND?';update();if(p.run!==null)runChoice(p.run)}else{toast=['','BASE HIT!','DOUBLE!','TRIPLE!'][p.b];nextPlay(700)}}}
@@ -892,6 +881,14 @@ for(let j=0;j<16;j++){let a=j*Math.PI/8,q=pt(a,1);box(q[0],q[1],0,5,5,eave,'#b1b
 // Individually parameterized signature pavilion geometry.
 if(!indoor){let id=archetype[3],side=id%2?1:-1,span=28+(id%5)*9,baseY=boardY+18,centerX=side*(75+(id%4)*19),height=22+(id%7)*6;
 for(let j=0;j<5+(id%4);j++){let x=centerX+(j-3)*span*.34,h=height+(id%3===0?j*3:id%3===1?Math.sin(j*.8)*9:0);box(x,baseY,0,span*.30,16,h,park.structure);if(id%5===0){face([[x-span*.18,baseY-9,h],[x+span*.18,baseY-9,h],[x,baseY-9,h+12]],shade(park.structure,1.25));}else if(id%5===1){box(x,baseY,h,span*.42,30,1.6,'#647780');}else if(id%5===2){box(x,baseY-9,5,span*.19,.6,h-7,'#344d5a');box(x,baseY,h,span*.35,18,3,'#d0c6af');}else if(id%5===3){box(x,baseY,h,span*.33,18,5,shade(park.structure,.8));}else{box(x,baseY,h,span*.32,17,1.5,'#c5bca9');box(x,baseY-9,h*.55,span*.24,.4,7,'#526b76');}}
+}
+// Prominent in-park attractions, visible from the batting camera.
+if(!indoor){let id=architecture,x=id%2?-105:105,y=park.center*.72+9;
+if(id===0||id===5||id===17||id===26){for(let j=0;j<4;j++){let xx=x+(j-1.5)*19;box(xx,y,0,18,12,29+j%2*8,park.structure);for(let z=7;z<27;z+=7)box(xx,y-6.2,z,12,.4,3,'#e0c8a2');box(xx,y,30+j%2*8,20,15,2,'#333e42')}}
+else if([2,9,19,20,24].includes(id)){for(let j=0;j<5;j++){let xx=x+(j-2)*12;box(xx,y,0,4,5,38,'#d1c4a7');box(xx,y,36,9,8,4,'#e5d6b8')}box(x,y,40,62,12,5,park.structure);box(x,y,45,18,12,12,park.structure)}
+else if([10,15,16,22,27].includes(id)){box(x,y,0,65,22,2,'#4298ad');for(let j=0;j<7;j++){let xx=x+(j-3)*8;box(xx,y,2,1,1,8+Math.sin(j)*4+5,'#b9e8f0');ellipsoid(xx,y+6,5,4,4,5,'#547b43',7,4)}}
+else if([8,11,23,25,29].includes(id)){for(let j=0;j<5;j++){let xx=x+(j-2)*14;box(xx,y,0,2,2,22,'#765e42');ellipsoid(xx,y,23,9,8,12,'#416d45',8,4)}box(x,y+9,0,72,12,7,'#b3a48d')}
+else{for(let j=0;j<3;j++){let xx=x+(j-1)*22;box(xx,y,0,17,11,35+j*7,'#344a55');box(xx,y-5.7,8,14,.4,22,park.seat);box(xx,y,35+j*7,20,15,2,'#c7d3d1')}}
 }
 // Distinct park landmarks, modeled as actual surrounding structures.
 if(park.style==='warehouse'){for(let x of [-96,-65,-34,2,35,66,98]){box(x,boardY+27,0,29,22,45,park.structure);box(x,boardY+27,45,30,23,2,'#9a9b93');for(let j=0;j<5;j++)for(let z of [9,19,29,39])box(x-10+j*5,boardY+15,z,3,1,4,'#263c49')}}
