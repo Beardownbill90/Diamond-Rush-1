@@ -650,7 +650,7 @@ let p=playBall;if(!p||phase!=='flight')return;
 let elapsed=t-p.t,r=elapsed/p.duration,d=clamp(Number(save.settings.difficulty)||0,0,4),dt=Math.min(step,50)/1000;
 p.ballPos=ballPosition(p,t);
 if(p.hr){if(r>=1)resolveFlight();return}
-let speed=p.fielding&&manualField?22:[10,11,12,13,14][d];if(p.openLane===undefined){p.openLane=Math.random()<clamp(.40+(p.exit-85)*.003,.30,.58);p.originalGround=p.ground;}
+let speed=p.fielding&&manualField?22:[10,11,12,13,14][d];if(p.openLane===undefined){let nearestLanding=Math.min(...defense.slice(2).map(f=>Math.hypot(f.x-p.landing.x,f.y-p.landing.y)));p.gapLiner=!p.ground&&p.launch<30&&nearestLanding>9;p.openLane=p.gapLiner||Math.random()<clamp(.40+(p.exit-85)*.003,.30,.58);p.originalGround=p.ground;}
 if(!(p.fielding&&manualField)&&p.ground&&!p.chaseLocked){
 let best=null;
 for(let i=2;i<defense.length;i++){
@@ -670,7 +670,7 @@ else if(dist>.01&&(p.fielding||elapsed>p.cpuReaction)){let move=Math.min(speed*d
 let gap=Math.hypot(p.ballPos.x-p.fx,p.ballPos.y-p.fy);
 if(p.ground&&!p.openLane&&elapsed>p.cpuReaction&&gap<2.0&&p.ballPos.z<3.2){
 p.collected=true;p.landing={x:p.ballPos.x,y:p.ballPos.y};p.reach=gap;resolveFlight();return}
-if(!p.ground&&!p.openLane&&r>=.86&&r<1&&gap<2.3&&p.ballPos.z>=2&&p.ballPos.z<=9&&!p.cpuDrop&&p.launch>=18){p.caught=true;resolveFlight();return}
+if(!p.ground&&!p.openLane&&!p.gapLiner&&r>=.86&&r<1&&gap<2.3&&p.ballPos.z>=2&&p.ballPos.z<=9&&!p.cpuDrop&&p.launch>=18){p.caught=true;resolveFlight();return}
 if(r>=1){p.caught=false;p.reach=gap;p.landed=!p.originalGround;resolveFlight()}
 }
 function resolveFlight(){if(!playBall||phase!=='flight')return;let p=playBall;if(p.hr){advance(4);endAtBat();toast='HOME RUN! • '+g.distance+' FT';sound(760);nextPlay(1200)}else if(mode==='derby'){toast='SHORT OF THE FENCE';endAtBat();nextPlay(650)}else if(p.caught){g.outs++;endAtBat();toast='CAUGHT! FLY OUT';nextPlay(750)}else if(p.fielding&&(!p.collected||p.openLane)){advance(p.b);endAtBat();toast='BASE HIT!';nextPlay(700)}else if(p.fielding){phase='fielding';p.throwDeadline=performance.now()+Math.max(700,p.runnerDuration-(performance.now()-p.t)+350);toast='FIELD IT! MAKE THE THROW';update();if(p.queued!==null)throwTo(p.queued)}else{let fieldDelay=p.reach/17*1000+420,throwTime=Math.hypot(p.landing.x-63,p.landing.y-63)/82*1000;let out=p.ground&&p.collected&&!p.openLane&&!p.landed&&(performance.now()-p.t)+fieldDelay+throwTime+650<p.runnerDuration;if(p.ground&&p.collected&&!p.landed){let base=baseWorld[1],time=Math.max(450,throwTime)+450,accurate=Math.random()<[.82,.87,.91,.95,.97][clamp(Number(save.settings.difficulty)||0,0,4)];p.throw={t:performance.now(),duration:time,base,i:0,out:out&&accurate&&performance.now()+time<p.t+p.runnerDuration,cpu:true,accurate};phase='throwing';toast='THROW TO FIRST';update();return}advance(p.b);endAtBat();if(p.b===1&&p.distance>165&&!g.bases[1]){phase='running';p.runDeadline=performance.now()+1700;toast='SINGLE! GO FOR SECOND?';update();if(p.run!==null)runChoice(p.run)}else{toast=['','BASE HIT!','DOUBLE!','TRIPLE!'][p.b];nextPlay(700)}}}
