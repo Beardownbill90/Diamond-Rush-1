@@ -765,8 +765,8 @@ let canCache=typeof document.createElement==='function';
 let oldC=c;
 if(gpu?gpuVisual.staticKey!==cacheKey:(!canCache||!stadiumCache||stadiumCache.key!==cacheKey)){staticScene=true;
 let buffer=canCache?document.createElement('canvas'):null;if(buffer){let res=gpu?1:Math.min(1.5,Math.max(1,(document.getElementById('field')?.clientWidth||960)/960));buffer.width=Math.round(960*res);buffer.height=Math.round(600*res);c=buffer.getContext('2d');c.setTransform?.(res,0,0,res,0,0)}
-let night=park.night,sunset=park.sunset,lake=park.sky==='lake',mountain=park.sky==='mountain',desert=park.sky==='desert',palms=park.sky==='palms';
-let sky=c.createLinearGradient(0,0,0,600);sky.addColorStop(0,night?'#040c22':sunset?'#7691b1':'#4c93c3');sky.addColorStop(.55,night?'#112842':sunset?'#f0ae87':'#b6d9e9');sky.addColorStop(1,night?'#364e60':sunset?'#f7d9a3':'#e4e9de');c.fillStyle=sky;c.fillRect(0,0,960,600);if(night){for(let k=0;k<55;k++){let x=(k*193+29)%960,y=(k*67+13)%180;c.fillStyle=k%4===0?'#e9f4dcaa':'#d1e2e64d';c.fillRect(x,y,k%4===0?1.5:.7,k%4===0?1.5:.7)}}
+let indoor=park.style==='roof'||park.style==='railroof',architecture=homeTeam(),night=indoor||park.night,sunset=!indoor&&park.sunset,lake=park.sky==='lake',mountain=park.sky==='mountain',desert=park.sky==='desert',palms=park.sky==='palms';
+let sky=c.createLinearGradient(0,0,0,600);sky.addColorStop(0,night?'#040c22':sunset?'#7691b1':'#4c93c3');sky.addColorStop(.55,night?'#112842':sunset?'#f0ae87':'#b6d9e9');sky.addColorStop(1,night?'#364e60':sunset?'#f7d9a3':'#e4e9de');c.fillStyle=sky;c.fillRect(0,0,960,600);if(night&&!indoor){for(let k=0;k<55;k++){let x=(k*193+29)%960,y=(k*67+13)%180;c.fillStyle=k%4===0?'#e9f4dcaa':'#d1e2e64d';c.fillRect(x,y,k%4===0?1.5:.7,k%4===0?1.5:.7)}}
 // Atmospheric depth, soft natural clouds and a low horizon rather than floating graphic buildings.
 for(let j=0;j<(night?0:5);j++){let x=(j*211+24)%960,y=30+(j*27)%75;for(let k=0;k<7;k++){let xx=x+(k-3)*19,yy=y+Math.sin(k*1.8+j)*8,r=25+(k%3)*13;let cloud=c.createRadialGradient(xx,yy,0,xx,yy,r);cloud.addColorStop(0,'#ffffff32');cloud.addColorStop(.65,'#ffffff17');cloud.addColorStop(1,'#ffffff00');c.fillStyle=cloud;c.fillRect(xx-r,yy-r,r*2,r*2)}}
 // Render ground as its own layer so no depth-sorted turf tile can hide the diamond.
@@ -852,9 +852,9 @@ for(let i=0;i<bowl.length-1;i++){
 for(let x=-36;x<=36;x+=6){box(x,-24,0,.26,.26,13,'#a7b0a6')}box(0,-24,12.6,76,.24,.28,'#9ca5a0');for(let sign of [-1,1]){let edge=sign<0?fence[0]:fence[fence.length-1];box(edge[0],edge[1],0,.85,.85,47,'#f6d648');let dx=sign*133;box(dx,30,0,38,14,3.3,'#273b36');box(dx,30,3.3,40,16,.75,park.structure);box(dx,22.5,.6,35,1,2.5,'#132321');box(dx,22.6,.75,34,1.1,.4,'#c5a27a');for(let k=0;k<6;k++)box(dx-16+k*6,22.1,0,.45,.45,3.7,'#b4b9b0')}
 for(let sign of [-1,1]){let e=sign<0?fence[0]:fence[fence.length-1],p=bowlOffset(e,24),q=bowlOffset(e,48),h=Math.max(16,park.rows*2.4);box(p[0],p[1],0,15,16,h,park.structure);box(p[0],p[1],h,16,17,1.2,shade(park.structure,1.12));box(p[0],p[1]-8.1,4,10,.35,8,'#304047');box(q[0],q[1],0,22,20,h+7,shade(park.structure,.9));box(q[0],q[1]-10.1,h-3,17,.32,5,'#536b70')}
 {let farY=park.center*.72+95;
-if(park.sky==='city'){box(0,farY+25,0,710,68,.7,'#7f8e8e');for(let j=0;j<21;j++){let x=-330+j*33,h=25+(j*43+homeTeam()*17)%72;box(x,farY+(j%3)*20,0,25+(j%4)*2,24,h,'#758b93');box(x,farY+(j%3)*20,h,24,24,1.5,'#9fadb0');for(let k=0;k<4;k++)for(let z=8;z<h-3;z+=9)box(x-9+k*6,farY+(j%3)*20-12.2,z,1.9,.3,3,'#b6ccd0')}}
-if(park.sky==='mountain'||park.sky==='desert'){for(let j=0;j<9;j++){let x=-420+j*105,h=60+(j*37)%100;face([[x-85,farY+45,0],[x+80,farY+45,0],[x+10,farY+45,h]],park.sky==='mountain'?'#8cacae':'#c4ad91');if(park.sky==='mountain')face([[x-12,farY+44,h*.72],[x+25,farY+44,h*.72],[x+10,farY+44,h]],'#dfe8e5')}}
-if(park.sky==='palms'){for(let j=0;j<13;j++){let x=-260+j*42,y=farY+(j%3)*12;box(x,y,0,2,2,24,'#736c52');for(let k=0;k<6;k++){let a=k*Math.PI/3;face([[x,y,25],[x+Math.cos(a)*12,y+Math.sin(a)*12,20],[x+Math.cos(a+.35)*8,y+Math.sin(a+.35)*8,24]],'#557b4e')}}}
+if(!indoor&&park.sky==='city'){box(0,farY+25,0,710,68,.7,'#7f8e8e');for(let j=0;j<21;j++){let x=-330+j*33,h=25+(j*43+homeTeam()*17)%72;box(x,farY+(j%3)*20,0,25+(j%4)*2,24,h,'#758b93');box(x,farY+(j%3)*20,h,24,24,1.5,'#9fadb0');for(let k=0;k<4;k++)for(let z=8;z<h-3;z+=9)box(x-9+k*6,farY+(j%3)*20-12.2,z,1.9,.3,3,'#b6ccd0')}}
+if(!indoor&&(park.sky==='mountain'||park.sky==='desert')){for(let j=0;j<9;j++){let x=-420+j*105,h=60+(j*37)%100;face([[x-85,farY+45,0],[x+80,farY+45,0],[x+10,farY+45,h]],park.sky==='mountain'?'#8cacae':'#c4ad91');if(park.sky==='mountain')face([[x-12,farY+44,h*.72],[x+25,farY+44,h*.72],[x+10,farY+44,h]],'#dfe8e5')}}
+if(!indoor&&park.sky==='palms'){for(let j=0;j<13;j++){let x=-260+j*42,y=farY+(j%3)*12;box(x,y,0,2,2,24,'#736c52');for(let k=0;k<6;k++){let a=k*Math.PI/3;face([[x,y,25],[x+Math.cos(a)*12,y+Math.sin(a)*12,20],[x+Math.cos(a+.35)*8,y+Math.sin(a+.35)*8,24]],'#557b4e')}}}
 }
 // Club-specific fascia, concourse glazing, railings and light towers anchor the bowl to real architecture.
 for(let j=0;j<fence.length-1;j++){let a=fence[j],b=fence[j+1],height=(wallHeight(a[2],park)+wallHeight(b[2],park))/2,rows=park.style==='ivy'?7:park.style==='open'?6:park.rows+2,mul=1.023+rows*.017,z=height+1.6+rows*2.6;
@@ -864,8 +864,21 @@ if(j%8===0){let q=[(a[0]+b[0])*.56,(a[1]+b[1])*.56];box(q[0],q[1],z+1,.35,.35,10
 }
 // Entry concourses with dark glass door bays and grounded stair structures.
 for(let j=0;j<bowl.length-1;j+=6){let p=bowlOffset(bowl[j],upperRows?lowerRows*2.75+48:lowerRows*2.75+15),x=p[0],y=p[1];box(x,y,0,12,9,7,shade(park.structure,.92));box(x,y-4.55,1,8,.3,4.8,'#233640');box(x,y,7,13,10,.65,'#b3b8aa')}
-let boardX=park.style==='monster'?-80:park.style==='warehouse'?48:park.style==='bridge'?-40:0,boardY=park.center*.72+25,boardZ=park.style==='ivy'?25:32,boardW=park.style==='ivy'?64:96;
+let boardX=park.style==='monster'?-80:park.style==='warehouse'?48:park.style==='bridge'?-40:((architecture*37)%101)-50,boardY=park.center*.72+25,boardZ=park.style==='ivy'?25:30+architecture%6*3,boardW=park.style==='ivy'?64:72+architecture%7*8;
 box(boardX,boardY,boardZ-16,boardW+5,5,30,park.structure);box(boardX,boardY-3.2,boardZ-13,boardW,1,25,'#111c25');box(boardX-boardW*.33,boardY-3.8,boardZ-10,boardW*.21,.25,19,'#203845');box(boardX+boardW*.33,boardY-3.8,boardZ-10,boardW*.21,.25,19,'#203845');box(boardX,boardY-3.8,boardZ-11,boardW*.4,.25,.8,'#a9b9af');box(boardX,boardY-3.7,boardZ+11,boardW,1,2,'#c7b47c');box(boardX-boardW*.46,boardY,0,2,3,boardZ+14,'#718087');box(boardX+boardW*.46,boardY,0,2,3,boardZ+14,'#718087');
+// Unique club architecture: asymmetric decks, pavilion silhouettes and enclosed roofs.
+for(let j=0;j<24;j++){let a=-Math.PI/4+j*Math.PI/48,b=a+Math.PI/48,R=park.center*.72+35,aa=[Math.sin(a)*R,Math.cos(a)*R],bb=[Math.sin(b)*R,Math.cos(b)*R],h=30+architecture%5*5+Math.round(10*Math.sin(j*.24+architecture));
+if((j+architecture)%7<4&&!indoor){quad(aa,bb,h-8,h,park.structure);band(aa,bb,.94,1.10,h,h+2,shade(park.structure,1.18));if(j%2===0)box(aa[0],aa[1],h-12,2,2,12,park.structure)}
+}
+if(indoor){
+let N=32,rx=385,ry=355,cy=100,eave=105+architecture%4*8,rise=park.style==='roof'?72:38;
+let pt=(a,u)=>[Math.cos(a)*rx*u,cy+Math.sin(a)*ry*u,eave+rise*Math.sqrt(Math.max(0,1-u*u))];
+for(let j=0;j<N;j++){let a=j*2*Math.PI/N,b=(j+1)*2*Math.PI/N,A=pt(a,1),B=pt(b,1);quad(A,B,0,eave,shade(park.structure,.76));quad(A,B,eave-15,eave-7,'#344957');
+for(let k=0;k<8;k++){let u=k/8,v=(k+1)/8;face([pt(a,u),pt(b,u),pt(b,v),pt(a,v)],(j+k)%2?'#78858e':'#89969e')}
+for(let k=1;k<=7;k++){let q=pt(a,k/8);box(q[0],q[1],q[2]-2,5,5,1.3,'#f4f5e4')}
+}
+for(let j=0;j<16;j++){let a=j*Math.PI/8,q=pt(a,1);box(q[0],q[1],0,5,5,eave,'#b1bac0')}
+}
 // Distinct park landmarks, modeled as actual surrounding structures.
 if(park.style==='warehouse'){for(let x of [-96,-65,-34,2,35,66,98]){box(x,boardY+27,0,29,22,45,park.structure);box(x,boardY+27,45,30,23,2,'#9a9b93');for(let j=0;j<5;j++)for(let z of [9,19,29,39])box(x-10+j*5,boardY+15,z,3,1,4,'#263c49')}}
 if(park.style==='bridge'){for(let x of [-128,128]){box(x,boardY+50,0,6,8,70,'#c1bda9');box(x,boardY+50,63,12,10,8,'#918f7e')}strip([-150,boardY+50],[150,boardY+50],12,'#6d7472',36);for(let i=0;i<17;i++){let x=-136+i*17;let z=36+30*(Math.abs(x)/136)**1.8;box(x,boardY+50,36,1,1,z-35,'#a5aaa2')}}
