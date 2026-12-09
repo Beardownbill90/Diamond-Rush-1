@@ -524,6 +524,7 @@ const ballparkData=[
 ['Desert Diamond Dome','roof',330,407,335,12,8,'#bc997a','#6d3745','desert'],
 ['Rocky Summit Park','terrace',347,415,350,10,7,'#9299a0','#493c67','mountain']
 ];
+const stadiumArchetypes=[["Historic ivy terraces",9,0,0,0],["Steel cantilever",13,9,1,0],["Monumental colonnade",15,12,2,0],["Brick urban rotunda",12,8,3,0],["Asymmetric wall park",8,3,4,0],["Warehouse district",10,5,5,0],["Translucent radial dome",14,10,6,1],["Low tension dome",10,6,7,2],["Lakefront stepped decks",11,5,8,0],["Art deco towers",13,7,9,0],["Fountain amphitheater",9,4,10,0],["Limestone arcade",12,6,11,0],["Orbital barrel roof",14,8,12,3],["Texas truss hall",15,11,13,4],["Harbor folding roof",12,9,14,5],["Rock garden pavilion",10,4,15,0],["Coastal open bowl",8,0,16,0],["Southern brick porches",11,7,17,0],["Ocean wave dome",12,8,18,6],["Liberty clock arcade",13,8,19,0],["Federal portico",10,5,20,0],["Fan vault roof",14,9,21,7],["River stepped pavilion",10,6,22,0],["Suspension bridge terraces",9,4,23,0],["Gateway arch colonnade",12,9,24,0],["Hillside cantilever",15,8,25,0],["Gaslamp corner warehouse",11,6,26,0],["Bay waterfront promenade",9,5,27,0],["Desert angular dome",13,8,28,8],["Mountain lodge terraces",10,7,29,0]];
 const neutralParks=[['International Field','open',330,405,330,10,7,'#a4a4a4','#244f40','city'],['Lakefront Field','bridge',335,405,330,10,6,'#8d9c9e','#295666','lake'],['Sunset Stadium','terrace',330,400,330,10,6,'#b19c88','#6b443c','palms'],['Mountain Park','terrace',345,415,345,10,7,'#a5a4a0','#4e5670','mountain']];
 function parkProfile(){let setting=save.settings.stadium,home=homeTeam(),neutral=setting==='Lakefront Field'?neutralParks[1]:setting==='Sunset Stadium'?neutralParks[2]:setting==='Mountain Park'?neutralParks[3]:mode==='cup'?neutralParks[0]:null,a=neutral||ballparkData[home],p={name:a[0],style:a[1],left:a[2],center:a[3],right:a[4],wall:a[5],rows:a[6],structure:a[7],seat:a[8],sky:a[9],sunset:setting==='Sunset Stadium'||eventProfile().time==='sunset',night:eventProfile().time==='night'};return creatorTest?{...p,...creatorTest.draft,night:true,sunset:false}:!neutral&&save.customParks[home]?{...p,...save.customParks[home]}:p}
 function fenceDistance(angle,p=parkProfile()){let f=clamp(Math.abs(angle)/.785,0,1),edge=angle<0?p.left:p.right;return p.center+(edge-p.center)*Math.pow(f,1.6)}
@@ -765,7 +766,7 @@ let canCache=typeof document.createElement==='function';
 let oldC=c;
 if(gpu?gpuVisual.staticKey!==cacheKey:(!canCache||!stadiumCache||stadiumCache.key!==cacheKey)){staticScene=true;
 let buffer=canCache?document.createElement('canvas'):null;if(buffer){let res=gpu?1:Math.min(1.5,Math.max(1,(document.getElementById('field')?.clientWidth||960)/960));buffer.width=Math.round(960*res);buffer.height=Math.round(600*res);c=buffer.getContext('2d');c.setTransform?.(res,0,0,res,0,0)}
-let indoor=park.style==='roof'||park.style==='railroof',architecture=homeTeam(),night=indoor||park.night,sunset=!indoor&&park.sunset,lake=park.sky==='lake',mountain=park.sky==='mountain',desert=park.sky==='desert',palms=park.sky==='palms';
+let indoor=park.style==='roof'||park.style==='railroof',architecture=homeTeam(),archetype=stadiumArchetypes[architecture]||stadiumArchetypes[0],night=indoor||park.night,sunset=!indoor&&park.sunset,lake=park.sky==='lake',mountain=park.sky==='mountain',desert=park.sky==='desert',palms=park.sky==='palms';
 let sky=c.createLinearGradient(0,0,0,600);sky.addColorStop(0,night?'#040c22':sunset?'#7691b1':'#4c93c3');sky.addColorStop(.55,night?'#112842':sunset?'#f0ae87':'#b6d9e9');sky.addColorStop(1,night?'#364e60':sunset?'#f7d9a3':'#e4e9de');c.fillStyle=sky;c.fillRect(0,0,960,600);if(night&&!indoor){for(let k=0;k<55;k++){let x=(k*193+29)%960,y=(k*67+13)%180;c.fillStyle=k%4===0?'#e9f4dcaa':'#d1e2e64d';c.fillRect(x,y,k%4===0?1.5:.7,k%4===0?1.5:.7)}}
 // Atmospheric depth, soft natural clouds and a low horizon rather than floating graphic buildings.
 for(let j=0;j<(night?0:5);j++){let x=(j*211+24)%960,y=30+(j*27)%75;for(let k=0;k<7;k++){let xx=x+(k-3)*19,yy=y+Math.sin(k*1.8+j)*8,r=25+(k%3)*13;let cloud=c.createRadialGradient(xx,yy,0,xx,yy,r);cloud.addColorStop(0,'#ffffff32');cloud.addColorStop(.65,'#ffffff17');cloud.addColorStop(1,'#ffffff00');c.fillStyle=cloud;c.fillRect(xx-r,yy-r,r*2,r*2)}}
@@ -824,7 +825,7 @@ if(['roof','railroof','arches','stone'].includes(park.style)){let roofH=top+10;l
 else if(i%8===0){let z=top+14,xx=mid[0]*(midScale+.035),yy=mid[1]*(midScale+.035);box(xx,yy,top,2.2,2.5,14,'#84959b');box(xx,yy,z,17,3,4,'#2b3d49');for(let j=0;j<6;j++)box(xx-7+j*2.7,yy-2,z+.5,2.15,1,2.7,'#f8f1cd')}
 }
 // Continuous grandstand bowl: connected to both foul poles, with filled concrete structure and seamless upper decks.
-let bowl=stadiumBowl(park),lowerRows=park.style==='ivy'?9:park.style==='open'?8:12,upperRows=['ivy','open'].includes(park.style)?0:8;
+let bowl=stadiumBowl(park),lowerRows=archetype[1],upperRows=archetype[2];
 function standBand(a,b,d1,d2,z1,z2,color){let aa=bowlOffset(a,d1),bb=bowlOffset(b,d1),ao=bowlOffset(a,d2),bo=bowlOffset(b,d2);face([[aa[0],aa[1],z1],[bb[0],bb[1],z1],[bo[0],bo[1],z2],[ao[0],ao[1],z2]],color)}
 function standWall(a,b,d,z1,z2,color){quad(bowlOffset(a,d),bowlOffset(b,d),z1,z2,color)}
 function crowdRow(a,b,d,z,i,row,count){let aa=bowlOffset(a,d),bb=bowlOffset(b,d);for(let k=1;k<=count;k++){let t=k/(count+1),x=aa[0]+(bb[0]-aa[0])*t,y=aa[1]+(bb[1]-aa[1])*t,w=.61,col=crowd[(i*3+row*5+k)%crowd.length];face([[x-w,y,z],[x+w,y,z],[x+w,y,z+1.12],[x-w,y,z+1.12]],col);face([[x-.39,y,z+1.12],[x+.39,y,z+1.12],[x+.39,y,z+1.62],[x-.39,y,z+1.62]],['#bc8965','#e1bfa1','#785743','#b5a28a'][(i+row+k)%4])}}
@@ -871,13 +872,17 @@ for(let j=0;j<24;j++){let a=-Math.PI/4+j*Math.PI/48,b=a+Math.PI/48,R=park.center
 if((j+architecture)%7<4&&!indoor){quad(aa,bb,h-8,h,park.structure);band(aa,bb,.94,1.10,h,h+2,shade(park.structure,1.18));if(j%2===0)box(aa[0],aa[1],h-12,2,2,12,park.structure)}
 }
 if(indoor){
-let N=32,rx=385,ry=355,cy=100,eave=105+architecture%4*8,rise=park.style==='roof'?72:38;
-let pt=(a,u)=>[Math.cos(a)*rx*u,cy+Math.sin(a)*ry*u,eave+rise*Math.sqrt(Math.max(0,1-u*u))];
+let N=32,rx=385,ry=355,cy=100,eave=105+architecture%4*8,rise=[0,78,24,58,35,48,65,90,42][archetype[4]]||55;
+let pt=(a,u)=>[Math.cos(a)*rx*u,cy+Math.sin(a)*ry*u,eave+rise*(archetype[4]===8?1-u:archetype[4]===3?Math.sqrt(Math.max(0,1-u*u*Math.cos(a)**2))*(1-u*.25):Math.sqrt(Math.max(0,1-u*u)))*(archetype[4]===6?1+.12*Math.sin(a*3)*u:1)];
 for(let j=0;j<N;j++){let a=j*2*Math.PI/N,b=(j+1)*2*Math.PI/N,A=pt(a,1),B=pt(b,1);quad(A,B,0,eave,shade(park.structure,.76));quad(A,B,eave-15,eave-7,'#344957');
 for(let k=0;k<8;k++){let u=k/8,v=(k+1)/8;face([pt(a,u),pt(b,u),pt(b,v),pt(a,v)],(j+k)%2?'#78858e':'#89969e')}
 for(let k=1;k<=7;k++){let q=pt(a,k/8);box(q[0],q[1],q[2]-2,5,5,1.3,'#f4f5e4')}
 }
 for(let j=0;j<16;j++){let a=j*Math.PI/8,q=pt(a,1);box(q[0],q[1],0,5,5,eave,'#b1bac0')}
+}
+// Individually parameterized signature pavilion geometry.
+if(!indoor){let id=archetype[3],side=id%2?1:-1,span=28+(id%5)*9,baseY=boardY+18,centerX=side*(75+(id%4)*19),height=22+(id%7)*6;
+for(let j=0;j<5+(id%4);j++){let x=centerX+(j-3)*span*.34,h=height+(id%3===0?j*3:id%3===1?Math.sin(j*.8)*9:0);box(x,baseY,0,span*.30,16,h,park.structure);if(id%5===0){face([[x-span*.18,baseY-9,h],[x+span*.18,baseY-9,h],[x,baseY-9,h+12]],shade(park.structure,1.25));}else if(id%5===1){box(x,baseY,h,span*.42,30,1.6,'#647780');}else if(id%5===2){box(x,baseY-9,5,span*.19,.6,h-7,'#344d5a');box(x,baseY,h,span*.35,18,3,'#d0c6af');}else if(id%5===3){box(x,baseY,h,span*.33,18,5,shade(park.structure,.8));}else{box(x,baseY,h,span*.32,17,1.5,'#c5bca9');box(x,baseY-9,h*.55,span*.24,.4,7,'#526b76');}}
 }
 // Distinct park landmarks, modeled as actual surrounding structures.
 if(park.style==='warehouse'){for(let x of [-96,-65,-34,2,35,66,98]){box(x,boardY+27,0,29,22,45,park.structure);box(x,boardY+27,45,30,23,2,'#9a9b93');for(let j=0;j<5;j++)for(let z of [9,19,29,39])box(x-10+j*5,boardY+15,z,3,1,4,'#263c49')}}
