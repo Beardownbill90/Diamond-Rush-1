@@ -652,15 +652,15 @@ let p=playBall;if(!p||phase!=='flight')return;
 let elapsed=t-p.t,r=elapsed/p.duration,d=clamp(Number(save.settings.difficulty)||0,0,4),dt=Math.min(step,50)/1000;
 p.ballPos=ballPosition(p,t);
 if(p.hr){if(r>=1)resolveFlight();return}
-let speed=p.fielding&&manualField?22:[17,19,21,23,25][d];if(p.openLane===undefined){let nearestLanding=Math.min(...defense.slice(2).map(f=>Math.hypot(f.x-p.landing.x,f.y-p.landing.y)));p.gapLiner=!p.ground&&p.launch<30&&nearestLanding>Math.max(12,([10,11,12,13,14][d])*Math.max(0,p.duration-p.cpuReaction)/1000+3);p.openLane=false;p.originalGround=p.ground;}
+let speed=p.fielding&&manualField?22:[19,21,23,25,27][d];if(p.openLane===undefined){let nearestLanding=Math.min(...defense.slice(2).map(f=>Math.hypot(f.x-p.landing.x,f.y-p.landing.y)));p.gapLiner=!p.ground&&p.launch<30&&nearestLanding>Math.max(12,([10,11,12,13,14][d])*Math.max(0,p.duration-p.cpuReaction)/1000+3);p.openLane=false;p.originalGround=p.ground;}
 if(!(p.fielding&&manualField)&&!p.chaseLocked){
 let best=null;
 for(let i=2;i<defense.length;i++){
-let f=defense[i];for(let k=1;k<=12;k++){
-let at=p.duration*k/12;if(at<elapsed+80)continue;
+let f=defense[i];for(let k=1;k<=32;k++){
+let at=p.duration*k/32;if(at<elapsed+80)continue;
 let q=ballPosition(p,p.t+at),dist=Math.hypot(q.x-f.x,q.y-f.y);
 let arrival=p.cpuReaction+dist/speed*1000;
-if(arrival<=at+80&&(p.ground?q.z<=3.5:q.z>=2&&q.z<=9&&k>=9)&&(!best||at<best.at))best={i,at};
+if(arrival<=at+80&&(p.ground?q.z<=3.5:q.z>=1.4&&q.z<=9&&at>180)&&(!best||at<best.at))best={i,at};
 }}
 if(best){p.nearest=best.i;p.fx=defense[best.i].x;p.fy=defense[best.i].y;p.interceptAt=best.at}
 p.chaseLocked=true;
@@ -668,11 +668,11 @@ p.chaseLocked=true;
 let target=p.interceptAt&&elapsed<p.interceptAt?ballPosition(p,p.t+p.interceptAt):p.ground?p.ballPos:p.landing;
 let dx=target.x-p.fx,dy=target.y-p.fy,dist=Math.hypot(dx,dy);
 if(p.fielding&&manualField){p.fx+=stickVector.x*speed*dt;p.fy-=stickVector.y*speed*dt}
-else if(dist>.01&&(p.fielding||elapsed>p.cpuReaction)){let move=Math.min(speed*dt,dist);p.fx+=dx/dist*move;p.fy+=dy/dist*move}
+else if(dist>.01&&elapsed>p.cpuReaction){let move=Math.min(speed*dt,dist);p.fx+=dx/dist*move;p.fy+=dy/dist*move}
 let gap=Math.hypot(p.ballPos.x-p.fx,p.ballPos.y-p.fy);
 if(p.ground&&!p.openLane&&elapsed>p.cpuReaction&&gap<4.0&&p.ballPos.z<3.2){
 p.collected=true;p.landing={x:p.ballPos.x,y:p.ballPos.y};p.reach=gap;resolveFlight();return}
-if(!p.ground&&!p.openLane&&r>=.65&&r<1&&gap<4.0&&p.ballPos.z>=2&&p.ballPos.z<=9&&(!p.cpuDrop||gap<1.5)){p.caught=true;resolveFlight();return}
+if(!p.ground&&!p.openLane&&elapsed>180&&r<1&&gap<4.0&&p.ballPos.z>=1.4&&p.ballPos.z<=9&&(!p.cpuDrop||gap<1.5)){p.caught=true;resolveFlight();return}
 if(r>=1){p.caught=false;p.reach=gap;p.landed=!p.originalGround;resolveFlight()}
 }
 function resolveFlight(){if(!playBall||phase!=='flight')return;let p=playBall;if(p.hr){advance(4);endAtBat();toast='HOME RUN! • '+g.distance+' FT';sound(760);nextPlay(1200)}else if(mode==='derby'){toast='SHORT OF THE FENCE';endAtBat();nextPlay(650)}else if(p.caught){g.outs++;endAtBat();toast='CAUGHT! FLY OUT';nextPlay(750)}else if(p.fielding&&(!p.collected||p.openLane)){advance(p.b);endAtBat();toast='BASE HIT!';nextPlay(700)}else if(p.fielding){phase='fielding';p.throwDeadline=performance.now()+Math.max(700,p.runnerDuration-(performance.now()-p.t)+350);toast='FIELD IT! MAKE THE THROW';update();if(p.queued!==null)throwTo(p.queued)}else{let fieldDelay=p.reach/17*1000+420,throwTime=Math.hypot(p.landing.x-63,p.landing.y-63)/82*1000;let out=p.ground&&p.collected&&!p.landed&&(performance.now()-p.t)+fieldDelay+throwTime+650<p.runnerDuration;if(p.ground&&p.collected&&!p.landed){let base=baseWorld[1],time=Math.max(450,throwTime)+450,accurate=Math.random()<[.82,.87,.91,.95,.97][clamp(Number(save.settings.difficulty)||0,0,4)];p.throw={t:performance.now(),duration:time,base,i:0,out:out&&accurate&&performance.now()+time<p.t+p.runnerDuration,cpu:true,accurate};phase='throwing';toast='THROW TO FIRST';update();return}advance(p.b);endAtBat();if(p.b===1&&p.distance>165&&!g.bases[1]){phase='running';p.runDeadline=performance.now()+1700;toast='SINGLE! GO FOR SECOND?';update();if(p.run!==null)runChoice(p.run)}else{toast=['','BASE HIT!','DOUBLE!','TRIPLE!'][p.b];nextPlay(700)}}}
@@ -857,6 +857,14 @@ for(let sign of [-1,1]){let e=sign<0?fence[0]:fence[fence.length-1],p=bowlOffset
 if(!indoor&&park.sky==='city'){box(0,farY+25,0,710,68,.7,'#7f8e8e');for(let j=0;j<21;j++){let x=-330+j*33,h=25+(j*43+homeTeam()*17)%72;box(x,farY+(j%3)*20,0,25+(j%4)*2,24,h,'#758b93');box(x,farY+(j%3)*20,h,24,24,1.5,'#9fadb0');for(let k=0;k<4;k++)for(let z=8;z<h-3;z+=9)box(x-9+k*6,farY+(j%3)*20-12.2,z,1.9,.3,3,'#b6ccd0')}}
 if(!indoor&&(park.sky==='mountain'||park.sky==='desert')){for(let j=0;j<9;j++){let x=-420+j*105,h=60+(j*37)%100;face([[x-85,farY+45,0],[x+80,farY+45,0],[x+10,farY+45,h]],park.sky==='mountain'?'#8cacae':'#c4ad91');if(park.sky==='mountain')face([[x-12,farY+44,h*.72],[x+25,farY+44,h*.72],[x+10,farY+44,h]],'#dfe8e5')}}
 if(!indoor&&park.sky==='palms'){for(let j=0;j<13;j++){let x=-260+j*42,y=farY+(j%3)*12;box(x,y,0,2,2,24,'#736c52');for(let k=0;k<6;k++){let a=k*Math.PI/3;face([[x,y,25],[x+Math.cos(a)*12,y+Math.sin(a)*12,20],[x+Math.cos(a+.35)*8,y+Math.sin(a+.35)*8,24]],'#557b4e')}}}
+}
+// Local scenery beyond the stadium, with club-specific skyline silhouettes and landscape layers.
+if(!indoor){let id=architecture,Y=park.center*.72+145;
+let coastal=['lake','palms'].includes(park.sky),wild=['mountain','desert','plains'].includes(park.sky);
+if(coastal){box(0,Y+65,0,1050,190,.15,'#427e98');for(let j=0;j<5;j++){let x=-300+j*145+(id%3)*18,y=Y+45+j%2*35;box(x,y,1,34,9,2,'#d6d9ce');box(x,y,3,12,7,5,'#e7e5d7');box(x,y,8,.6,.6,15,'#aeb9bc')}}
+if(!wild){for(let j=0;j<12;j++){let x=-470+j*84,y=Y+100+(j%3)*38,h=35+(j*29+id*43)%105,w=25+(j*11+id*7)%35;box(x,y,0,w,35,h,['#9da8a7','#687d8a','#a18e7e','#b6b5a8'][(j+id)%4]);box(x,y,h,w*.72,24,5,'#b8c3c4');if((j+id)%4===0)box(x,y,h+5,1.5,1.5,18,'#c3c7c1');for(let z=10;z<h-5;z+=12)box(x,y-17.6,z,w*.72,.4,3,'#c3d4d7')}}
+for(let j=0;j<24;j++){let x=-410+j*35,y=Y-25+(j*17+id*11)%65,h=10+(j*7+id)%16;if(park.sky==='desert'){box(x,y,0,2,2,h,'#55764b');box(x+2,y,h*.5,5,1.6,2,'#55764b')}else{box(x,y,0,1.8,1.8,h*.6,'#75634b');ellipsoid(x,y,h*.75,6,6,h*.55,['#385f42','#53774b','#6a8752'][(j+id)%3],7,4)}}
+if(wild){for(let j=0;j<9;j++){let x=-480+j*120,h=park.sky==='plains'?22+(j*11)%28:90+(j*41+id*13)%100;face([[x-120,Y+170,0],[x+120,Y+170,0],[x+20,Y+170,h]],park.sky==='desert'?'#b98d65':'#829c9c')}}
 }
 // Club-specific fascia, concourse glazing, railings and light towers anchor the bowl to real architecture.
 for(let j=0;j<fence.length-1;j++){let a=fence[j],b=fence[j+1],height=(wallHeight(a[2],park)+wallHeight(b[2],park))/2,rows=park.style==='ivy'?7:park.style==='open'?6:park.rows+2,mul=1.023+rows*.017,z=height+1.6+rows*2.6;
