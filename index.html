@@ -810,7 +810,7 @@ let adPanels=[],distanceSigns=[],grandSign=[];
 const crowd=['#e2d5bf','#dce4dd','#9aadb3','#773e39','#af8e65','#496675','#253c4a','#869898',park.seat,park.structure];
 function quad(a,b,z1,z2,color){face([[a[0],a[1],z1],[b[0],b[1],z1],[b[0],b[1],z2],[a[0],a[1],z2]],color)}
 function band(a,b,inner,outer,z1,z2,color){face([[a[0]*inner,a[1]*inner,z1],[b[0]*inner,b[1]*inner,z1],[b[0]*outer,b[1]*outer,z2],[a[0]*outer,a[1]*outer,z2]],color)}
-function seatingSection(a,b,baseHeight,rows,startScale,step,wide,i){if(desired==='FOLLOW BALL')wide=Math.min(wide,2);let last=startScale;
+function seatingSection(a,b,baseHeight,rows,startScale,step,wide,i){if(desired==='FOLLOW BALL')wide=Math.min(wide,5);let last=startScale;
 for(let row=0;row<rows;row++){let mul=startScale+row*step,z=baseHeight+row*2.6,outer=mul+step,aisle=i%7===0;
 band(a,b,mul,outer,z,z+1.5,aisle?'#b5b4aa':row%2?park.seat:shade(park.seat,.87));
 quad([a[0]*outer,a[1]*outer],[b[0]*outer,b[1]*outer],z+1.5,z+2.6,shade(park.seat,.72));
@@ -841,17 +841,17 @@ else if(i%8===0){let z=top+14,xx=mid[0]*(midScale+.035),yy=mid[1]*(midScale+.035
 let bowl=stadiumBowl(park),lowerRows=park.decks?park.rows:archetype[1],upperRows=park.decks?park.decks[3]:archetype[2];
 function standBand(a,b,d1,d2,z1,z2,color){let aa=bowlOffset(a,d1),bb=bowlOffset(b,d1),ao=bowlOffset(a,d2),bo=bowlOffset(b,d2);face([[aa[0],aa[1],z1],[bb[0],bb[1],z1],[bo[0],bo[1],z2],[ao[0],ao[1],z2]],color)}
 function standWall(a,b,d,z1,z2,color){quad(bowlOffset(a,d),bowlOffset(b,d),z1,z2,color)}
-function crowdRow(a,b,d,z,i,row,count){let aa=bowlOffset(a,d),bb=bowlOffset(b,d);for(let k=1;k<=count;k++){let t=k/(count+1),x=aa[0]+(bb[0]-aa[0])*t,y=aa[1]+(bb[1]-aa[1])*t,w=.61,col=crowd[(i*3+row*5+k)%crowd.length];face([[x-w,y,z],[x+w,y,z],[x+w,y,z+1.12],[x-w,y,z+1.12]],col);face([[x-.39,y,z+1.12],[x+.39,y,z+1.12],[x+.39,y,z+1.62],[x-.39,y,z+1.62]],['#bc8965','#e1bfa1','#785743','#b5a28a'][(i+row+k)%4])}}
+function crowdRow(a,b,d,z,i,row,count){let aa=bowlOffset(a,d),bb=bowlOffset(b,d),full=['big','playoff','rivalry','championship'].includes(eventProfile().id),slots=Math.max(count,Math.min(12,Math.ceil(Math.hypot(bb[0]-aa[0],bb[1]-aa[1])/2.4)));for(let k=1;k<=slots;k++){if(!full&&(i*17+row*11+k*7)%13<2)continue;let t=k/(slots+1),x=aa[0]+(bb[0]-aa[0])*t,y=aa[1]+(bb[1]-aa[1])*t,w=.68,col=crowd[(i*3+row*5+k)%crowd.length],dx=bb[0]-aa[0],dy=bb[1]-aa[1],len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;face([[x-w*ux,y-w*uy,z],[x+w*ux,y+w*uy,z],[x+w*ux,y+w*uy,z+1.45],[x-w*ux,y-w*uy,z+1.45]],col);face([[x-.43*ux,y-.43*uy,z+1.45],[x+.43*ux,y+.43*uy,z+1.45],[x+.43*ux,y+.43*uy,z+2.05],[x-.43*ux,y-.43*uy,z+2.05]],['#bc8965','#e1bfa1','#785743','#b5a28a'][(i+row+k)%4])}}
 for(let i=0;i<bowl.length-1;i++){
  let a=bowl[i],b=bowl[i+1],h=8.0,aisle=i%6===0,layout=park.decks||stadiumLayouts[architecture]||stadiumLayouts[0],side=i/(bowl.length-1),lowerRows=Math.max(5,(park.decks?park.rows:archetype[1])+Math.round((side<.35?layout[0]:side>.65?layout[2]:layout[1])*.45)-4),upperRows=side<.35?layout[3]:side>.65?layout[4]:(park.decks?layout[3]:archetype[2]),lowerDepth=lowerRows*2.75,lowerTop=h+lowerRows*2.05;
  standWall(a,b,0,0,h,shade(park.seat,.74));standWall(a,b,0,h-.5,h+.25,'#d4c28a');
- for(let row=0;row<lowerRows;row++){let z=h+row*2.05,d=row*2.75;standBand(a,b,d,d+2.75,z,z+.7,aisle?'#a5a9a2':row%2?park.seat:shade(park.seat,.87));standWall(a,b,d+2.75,z+.7,z+2.05,aisle?'#a3a59b':shade(park.seat,.68));if(!aisle)crowdRow(a,b,d+1.2,z+.65,i,row,5)}
+ for(let row=0;row<lowerRows;row++){let z=h+row*2.05,d=row*2.75;standBand(a,b,d,d+2.75,z,z+.7,aisle?'#a5a9a2':row%2?park.seat:shade(park.seat,.87));standWall(a,b,d+2.75,z+.7,z+2.05,aisle?'#a3a59b':shade(park.seat,.68));if(!aisle)crowdRow(a,b,d+1.2,z+1.05,i,row,6)}
  // Solid lower shell connects the seats to grade, concourse and suites.
  standWall(a,b,lowerDepth,0,lowerTop,shade(park.structure,.82));standBand(a,b,lowerDepth,lowerDepth+7,lowerTop,lowerTop,'#b0b3a9');standWall(a,b,lowerDepth,lowerTop-2,lowerTop+1.1,park.structure);
  let top=lowerTop,depth=lowerDepth+7;
  if(upperRows){let suiteZ=lowerTop+4.9,suiteDepth=lowerDepth+5;standWall(a,b,suiteDepth,lowerTop,suiteZ,shade(park.structure,.86));standWall(a,b,suiteDepth-.12,lowerTop+1.2,suiteZ-.85,'#344e58');if(i%6!==0){let aa=bowlOffset(a,suiteDepth-.15),bb=bowlOffset(b,suiteDepth-.15);let x=(aa[0]+bb[0])/2,y=(aa[1]+bb[1])/2;box(x,y,lowerTop+1.1,.4,.4,3.1,park.structure)}
  let upperStart=lowerDepth+9,upperZ=suiteZ+.9;standBand(a,b,lowerDepth-4,upperStart,upperZ,upperZ,park.structure);
- for(let row=0;row<upperRows;row++){let z=upperZ+row*2.25,d=upperStart+row*2.65;standBand(a,b,d,d+2.65,z,z+.8,aisle?'#aeb0a8':row%2?park.seat:shade(park.seat,.83));standWall(a,b,d+2.65,z+.8,z+2.25,aisle?'#a6a89e':shade(park.seat,.63));if(!aisle)crowdRow(a,b,d+1.1,z+.65,i,row,4)}
+ for(let row=0;row<upperRows;row++){let z=upperZ+row*2.25,d=upperStart+row*2.65;standBand(a,b,d,d+2.65,z,z+.8,aisle?'#aeb0a8':row%2?park.seat:shade(park.seat,.83));standWall(a,b,d+2.65,z+.8,z+2.25,aisle?'#a6a89e':shade(park.seat,.63));if(!aisle)crowdRow(a,b,d+1.1,z+1.2,i,row,6)}
  top=upperZ+upperRows*2.25;depth=upperStart+upperRows*2.65;standWall(a,b,depth,0,top,shade(park.structure,.82));standBand(a,b,depth,depth+8,top,top,'#a0a59c');
  // Continuous canopy, not individual detached planks. Supported by concrete columns.
  let roof=top+7+architecture%5*3,inner=upperStart-(architecture%4)*5,outer=depth+6+architecture%3*5;standBand(a,b,inner,outer,roof-2.3,roof,shade(park.structure,1.12));standWall(a,b,inner,roof-2.6,roof-1.2,'#adb8b7');standWall(a,b,outer,roof-1.1,roof+1,park.structure);
